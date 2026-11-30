@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ダンジョンクエスト</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+            max-width: 700px;
+            margin: 3rem auto;
+            padding: 0 1rem;
+            line-height: 1.8;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+        #game-container {
+            background-color: #fff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        #story {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            white-space: pre-wrap;
+        }
+        #choices {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .choice-btn {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: left;
+        }
+        .choice-btn:hover {
+            background-color: #34495e;
+        }
+        .title-container {
+            text-align: center;
+            padding: 3rem 0;
+        }
+        h1 {
+            font-size: 3rem;
+            color: #2c3e50;
+            margin-bottom: 2rem;
+        }
+        .start-btn {
+            background-color: #e74c3c;
+            font-size: 1.5rem;
+            padding: 1.5rem 3rem;
+            border-radius: 50px;
+        }
+        .start-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="story"></div>
+    <div id="choices"></div>
+</div>
+
+<script>
+const storyData = {
+    title: {
+        text: "ダンジョンクエスト\n～姫を救う冒険の書～",
+        choices: [
+            { text: "ゲームを始める", target: "page1" }
+        ]
+    },
+    "page1": {
+        "text": "姫の病を治す唯一の薬草を求め、あなたは荒れ果てた古城の前に立っている。不気味な静寂が漂う中、巨大な城門がわずかに開いている。",
+        "choices": [
+            { text: "正面突破!城門を押し開けて中に入る", target: "page2" },
+            { text: "慎重に周囲を探索し、別の入り口を探す", target: "page3" }
+        ]
+    },
+    "page2": {
+        "text": "城門をくぐると、そこはかつて広間だった場所だ。天井からは瓦礫が落ち、床には埃が積もっている。奥へ続く階段と、脇にそれた通路がある。",
+        "choices": [
+            { text: "正面の階段を堂々と登る", target: "page4" },
+            { text: "影に隠れるように脇の通路へ進む", target: "page5" }
+        ]
+    },
+    "page3": {
+        "text": "城壁伝いに歩くと、崩れた壁の隙間から地下へと続く穴を発見した。カビ臭いが、誰にも気づかれずに侵入できそうだ。",
+        "choices": [
+            { text: "思い切って穴から地下に飛び込む", target: "page6" },
+            { text: "やはり危険だと判断し、正面入り口へ戻る", target: "page2" }
+        ]
+    },
+    "page4": {
+        "text": "階段を登りきると、そこには鎧を着た骸骨の兵士たちが待ち構えていた!彼らは音もなく動き出し、あなたに襲いかかる。",
+        "choices": [
+            { text: "剣を抜いて応戦する", target: "page7" },
+            { "text": "慌てて階段を駆け下りる", "target": "page2" }
+        ]
+    },
+    "page5": {
+        "text": "静まり返った通路を進むと、調理場のような場所にたどり着いた。古びた鍋から、何かが煮える奇妙な音が聞こえる。",
+        "choices": [
+            { "text": "鍋の中身を覗いてみる", "target": "page8" },
+            { "text": "無視して奥の扉を開ける", "target": "page9" }
+        ]
+    },
+    "page6": {
+        "text": "暗い地下室に着地した。松明を灯すと、周囲の壁にはびっしりと不気味なキノコが生えている。足元には古い宝箱が落ちている。",
+        "choices": [
+            { "text": "宝箱を開けてみる", "target": "page10" },
+            { "text": "キノコを避けて奥の出口を目指す", "target": "page9" }
+        ]
+    },
+    "page7": {
+        "text": "果敢に戦ったが、多勢に無勢。慣れない古城の罠と骸骨の猛攻により、あなたは力尽きてしまった…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page8": {
+        "text": "鍋を覗き込んだ瞬間、中から猛毒のガスが噴き出した!息を止める間もなく、意識が遠のいていく…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page9": {
+        "text": "城の奥深くへ続く長い廊下にたどり着いた。空気はさらに冷たくなり、奥から重々しい足音が近づいてくる。",
+        "choices": [
+            { "text": "物陰に隠れて様子を伺う", "target": "page11" },
+            { "text": "武器を構えて待ち構える", "target": "page12" }
+        ]
+    },
+    "page10": {
+        "text": "宝箱に触れた途端、底が抜け、落とし穴に落ちてしまった!鋭い杭が体を貫く…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page11": {
+        "text": "息を殺して物陰に隠れると、通り過ぎたのは巨大な一つ目の巨人だった。手には棍棒を握りしめている。巨人は奥の部屋へと消えていった。",
+        "choices": [
+            { "text": "巨人の後をそっと追う", "target": "page13" },
+            { "text": "別のルートを探すために引き返す", "target": "page14" }
+        ]
+    },
+    "page12": {
+        "text": "現れたのは重装備の騎士の亡霊だった!鋭い一撃があなたの盾を弾き飛ばす。圧倒的な武力の差に太刀打ちできない。",
+        "choices": [
+            { "text": "捨て身の反撃を試みる", "target": "page15" },
+            { "text": "隙を見て横を駆け抜ける", "target": "page16" }
+        ]
+    },
+    "page13": {
+        "text": "巨人の後を追うと、そこは城の最上階にある展望の間だった。中央の祭壇に、目当ての「奇跡の薬草」が光り輝いている。",
+        "choices": [
+            { "text": "薬草に飛びつく", "target": "page17" },
+            { "text": "周囲に罠がないか慎重に観察する", "target": "page18" }
+        ]
+    },
+    "page14": {
+        "text": "引き返そうとしたが、足音を立ててしまい、巡回中のコウモリの群れに襲われてしまう。混乱の中、奈落へと転落した…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page15": {
+        "text": "渾身の力で剣を振るうが、亡霊の鎧には傷一つ付けられない。冷たい刃があなたの胸を貫いた…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page16": {
+        "text": "間一髪で亡霊の横をすり抜け、奥の階段へと飛び込んだ。亡霊は追ってこないようだ。息を切らしながら扉を開ける。",
+        "choices": [
+            { "text": "目の前に広がる宝物庫を探索する", "target": "page19" },
+            { "text": "さらに上階への階段を登る", "target": "page13" }
+        ]
+    },
+    "page17": {
+        "text": "薬草を掴み取った瞬間、強力な魔法障壁が発動した!全身を電撃が駆け巡り、意識が途絶える…【ゲームオーバー】",
+        "choices": [
+            { "text": "最初から始める", "target": "page1" }
+        ]
+    },
+    "page18": {
+        "text": "祭壇の周りに魔法陣の刻印を発見した!正しい手順で足を踏み出すことで、障壁を無効化し、無事に「奇跡の薬草」を手に入れた!",
+        "choices": [
+            { "text": "急いで城から脱出し、姫のもとへ!", "target": "page20" }
+        ]
+    },
+    "page19": {
+        "text": "宝物庫には多くの財宝があるが、どれも今の目的ではない。部屋の隅に隠し扉を見つけた。",
+        "choices": [
+            { "text": "隠し扉の先へ進む", "target": "page13" },
+            { "text": "来た道を引き返す", "target": "page9" }
+        ]
+    },
+    "page20": {
+        "text": "苦難を乗り越え、ついに薬草を持ち帰った。あなたの献身的な活躍により姫の病は完治し、王国に平和が戻った。大団円!",
+        "choices": [
+            { "text": "平和の後の新たな異変を調査する", "target": "page21" }
+        ]
+    },
+    "page21": {
+        "text": "平和が戻ったのも束の間、王国の北の山脈から黒い煙が立ち上っているのを発見した。新たな脅威の予感だ。",
+        "choices": [
+            { "text": "調査のために北へ向かう", "target": "page22" },
+            { "text": "城の守りを固める", "target": "page23" }
+        ]
+    },
+    "page22": {
+        "text": "険しい雪山を進むと、氷漬けになった古代の遺跡にたどり着いた。入り口が怪しく光っている。",
+        "choices": [
+            { "text": "遺跡の中に足を踏み入れる", "target": "page24" },
+            { "text": "周囲を探索して別の入り口を探す", "target": "page25" }
+        ]
+    },
+    "page23": {
+        "text": "警戒を強めていると、空からワイバーンの群れが急降下してきた!防衛戦の始まりだ。",
+        "choices": [
+            { "text": "城壁のバリスタで迎撃する", "target": "page26" },
+            { "text": "飛び道具で直接戦う", "target": "page27" }
+        ]
+    },
+    "page24": {
+        "text": "凍てつく内部を進むと、氷の魔導師が儀式を行っていた。邪魔者は凍てつく波動で排除される…【ゲームオーバー】",
+        "choices": [
+            { "text": "氷の遺跡の入り口から再挑戦", "target": "page21" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page25": {
+        "text": "裏口から忍び込むことに成功した。祭壇の裏から魔導師の隙をうかがうことができる。",
+        "choices": [
+            { "text": "背後から奇襲をかける", "target": "page28" },
+            { "text": "儀式の書物を盗み出す", "target": "page29" }
+        ]
+    },
+    "page26": {
+        "text": "バリスタの矢が見事に命中し、ワイバーンを撃退した!しかし、城門も大きなダメージを受けてしまう。",
+        "choices": [
+            { "text": "城門の修理を急がせる", "target": "page30" },
+            { "text": "敵の巣を叩くため出撃する", "target": "page22" }
+        ]
+    },
+    "page27": {
+        "text": "果敢に戦ったが、多勢に無勢。空からの猛火により、あなたは灰となってしまった…【ゲームオーバー】",
+        "choices": [
+            { "text": "氷の遺跡の入り口から再挑戦", "target": "page21" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page28": {
+        "text": "見事に急襲が決まり、魔導師を退けることに成功した!猛吹雪が収まり、周囲に静けさが戻る。",
+        "choices": [
+            { "text": "遺跡を後にし、城へ戻る", "target": "page30" }
+        ]
+    },
+    "page29": {
+        "text": "本を開いた瞬間、禁断の呪文が発動し、あなたは氷像に変えられてしまった…【ゲームオーバー】",
+        "choices": [
+            { "text": "氷の遺跡の入り口から再挑戦", "target": "page21" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page30": {
+        "text": "氷の遺跡の脅威は去り、あなたは生還した。しかし、王国に真の平和が訪れるのはまだ先のこととなるだろう…。",
+        "choices": [
+            { "text": "地下から響く新たな揺れを調査する", "target": "page31" }
+        ]
+    },
+    "page31": {
+        "text": "平和な日々が続く中、城の地下深くから奇妙な振動が響き始めた。かつて封印された魔物が目覚めようとしているのか?",
+        "choices": [
+            { "text": "地下の調査に向かう", "target": "page32" },
+            { "text": "宮廷魔術師に相談する", "target": "page33" }
+        ]
+    },
+    "page32": {
+        "text": "松明を手に地下迷宮へと降りる。壁には古代の壁画が描かれ、ただ事ではない雰囲気が漂っている。",
+        "choices": [
+            { "text": "さらに奥深くへ進む", "target": "page34" },
+            { "text": "怪しい扉を調べてみる", "target": "page35" }
+        ]
+    },
+    "page33": {
+        "text": "魔術師は「封印のほこらが弱まっている」と告げた。修復には「聖なる雫」が必要だという。",
+        "choices": [
+            { "text": "聖なる雫を探す旅に出る", "target": "page36" },
+            { "text": "危険なので引き返す", "target": "page30" }
+        ]
+    },
+    "page34": {
+        "text": "最深部で待ち受けていたのは、巨大なゴーレムだった!動きが鈍いのが救いだ。",
+        "choices": [
+            { "text": "隙を見て攻撃する", "target": "page37" },
+            { "text": "崩落を起こして道を塞ぐ", "target": "page38" }
+        ]
+    },
+    "page35": {
+        "text": "扉を開けると、そこは古代の宝物庫だった。中には強力な魔剣が安置されている。",
+        "choices": [
+            { "text": "先に進む", "target": "page37" },
+            { "text": "罠を警戒して触れないでおく", "target": "page32" }
+        ]
+    },
+    "page36": {
+        "text": "伝説の泉に到着したが、守護竜が眠っている。音を立てずに雫を汲まねばならない。",
+        "choices": [
+            { "text": "忍び足で近づく", "target": "page39" },
+            { "text": "眠り薬を使う", "target": "page40" }
+        ]
+    },
+    "page37": {
+        "text": "魔剣の一撃がゴーレムの核を砕いた!崩れ去る巨人の奥に、輝く出口が見える。",
+        "choices": [
+            { "text": "地上へと戻り、報告する", "target": "page30" }
+        ]
+    },
+    "page38": {
+        "text": "天井を崩すことに成功したが、退路も塞がれてしまった…【ゲームオーバー】",
+        "choices": [
+            { "text": "地下迷宮の入り口から再挑戦", "target": "page31" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page39": {
+        "text": "枝を踏む小さな音が静寂に響く!目覚めた竜の炎がすべてを焼き尽くす…【ゲームオーバー】",
+        "choices": [
+            { "text": "地下迷宮の入り口から再挑戦", "target": "page31" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page40": {
+        "text": "聖なる力により、城の地下深くにあった封印が完全に強化された!魔物たちが目覚める心配はもうない。王国の安寧は守られた。",
+        "choices": [
+            { "text": "新たな脅威に備え、旅を続ける", "target": "page41" }
+        ]
+    },
+    "page41": {
+        "text": "平和が戻ったのも束の間、王国の北の海から巨大な嵐と共に海賊船が現れた!沿岸の村が危機に瀕している。",
+        "choices": [
+            { "text": "急いで海岸へ向かい迎撃する", "target": "page42" },
+            { "text": "魔術師に頼み嵐を鎮めてもらう", "target": "page43" }
+        ]
+    },
+    "page42": {
+        "text": "海岸には既に海賊たちが上陸していた。略奪を防ぐため、あなたは一人で立ちふさがる!",
+        "choices": [
+            { "text": "果敢に斬り込む", "target": "page44" },
+            { "text": "高台から弓で牽制する", "target": "page45" }
+        ]
+    },
+    "page43": {
+        "text": "魔術の儀式により嵐は去ったが、海賊の親玉が激怒し、直接城へと攻め込んできた!",
+        "choices": [
+            { "text": "玉座の間で待ち構える", "target": "page46" },
+            { "text": "城門で食い止める", "target": "page47" }
+        ]
+    },
+    "page44": {
+        "text": "圧倒的な数に囲まれ、さすがのあなたも多勢に無勢。防戦一方となり力尽きる…【ゲームオーバー】",
+        "choices": [
+            { "text": "海岸の防衛戦から再挑戦", "target": "page41" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page45": {
+        "text": "高台からの正確な射撃で敵の指揮官を射抜いた!混乱した海賊たちは撤退していく。",
+        "choices": [
+            { "text": "勝利の余韻に浸る", "target": "page50" }
+        ]
+    },
+    "page46": {
+        "text": "親玉との一騎打ち!豪快な大剣の一撃があなたの防御を紙くずのように切り裂く…【ゲームオーバー】",
+        "choices": [
+            { "text": "海岸の防衛戦から再挑戦", "target": "page41" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page47": {
+        "text": "城門での激戦の末、親玉の隙をついて海へ突き落とした!王国に再び平和が戻る。",
+        "choices": [
+            { "text": "凱旋する", "target": "page50" }
+        ]
+    },
+    "page50": {
+        "text": "海賊たちを退け、あなたは王国を守り抜いた。しかし、休息の暇もなく、空を見上げる者たちがいた。天空より新たなる災い迫る!",
+        "choices": [
+            { "text": "空飛ぶ城の調査へ向かう", "target": "page51" }
+        ]
+    },
+    "page51": {
+        "text": "平和な王国に、突如として空飛ぶ城が現れた!かつて封印された天空の魔王が復活したのだ。",
+        "choices": [
+            { "text": "王国の秘宝である翼を借りて飛び立つ", "target": "page52" },
+            { "text": "魔導砲で天空の城を狙い撃つ", "target": "page53" }
+        ]
+    },
+    "page52": {
+        "text": "黄金の翼を背負い、雲を抜けて天空の城へと突入する。周囲にはガーディアンが飛び交う。",
+        "choices": [
+            { "text": "空中戦を制して中枢へ向かう", "target": "page54" },
+            { "text": "城壁に強行着陸する", "target": "page55" }
+        ]
+    },
+    "page53": {
+        "text": "魔導砲の一撃は城の結界に弾かれ、怒った魔王のビームが城下町を襲う…【ゲームオーバー】",
+        "choices": [
+            { "text": "天空の城への突撃から再挑戦", "target": "page51" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page54": {
+        "text": "見事な空中機動で敵を翻弄し、城のメインゲートへ着陸することに成功した!",
+        "choices": [
+            { "text": "最上階の玉座の間へ急ぐ", "target": "page56" }
+        ]
+    },
+    "page55": {
+        "text": "激しい着陸の衝撃で装備が破損し、待ち構えていた魔王軍の幹部に囲まれる…【ゲームオーバー】",
+        "choices": [
+            { "text": "天空の城への突撃から再挑戦", "target": "page51" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page56": {
+        "text": "玉座の間で、闇のオーラを纏った魔王が冷酷な笑みを浮かべてあなたを待っていた。",
+        "choices": [
+            { "text": "聖なる剣を抜いて決戦を挑む", "target": "page57" },
+            { "text": "対話による解決を試みる", "target": "page58" }
+        ]
+    },
+    "page57": {
+        "text": "激闘の末、あなたの聖剣が魔王の闇を打ち破った!天空の城が崩壊を始める。",
+        "choices": [
+            { "text": "急いで脱出する", "target": "page59" }
+        ]
+    },
+    "page58": {
+        "text": "言葉が通じる相手ではなかった。魔王の放つ暗黒魔法があなたの体を飲み込む…【ゲームオーバー】",
+        "choices": [
+            { "text": "天空の城への突撃から再挑戦", "target": "page51" },
+            { "text": "最初からやり直す", "target": "page1" }
+        ]
+    },
+    "page59": {
+        "text": "崩れゆく城から間一髪で脱出に成功した。空から光が差し込み、真の平和が訪れる。",
+        "choices": [
+            { "text": "エピローグへ", "target": "page60" }
+        ]
+    },
+    "page60": {
+        "text": "★☆★おめでとうございます!★☆★\nあなたは真の伝説の英雄として歴史にその名を刻みました!\n高らかに鳴り響く勝利のファンファーレが天空を駆け抜け、王国に永遠の平和が訪れます。\nあなたの冒険はここで最高到達点に達しました。\n完全踏破、お疲れ様でした!!!",
+        "choices": []
+    }
+};
+
+function loadPage(pageId) {
+    const page = storyData[pageId] || storyData['title'];
+    const storyContainer = document.getElementById('story');
+    const choicesContainer = document.getElementById('choices');
+    
+    choicesContainer.innerHTML = '';
+
+    if (pageId === 'title') {
+        storyContainer.innerHTML = `<div class="title-container"><h1>${page.text.replace(/\n/g, '<br>')}</h1></div>`;
+    } else {
+        storyContainer.innerText = page.text;
+    }
+
+    page.choices.forEach(choice => {
+        const button = document.createElement('button');
+        button.innerText = choice.text;
+        button.className = 'choice-btn' + (pageId === 'title' ? ' start-btn' : '');
+        button.onclick = () => loadPage(choice.target);
+        choicesContainer.appendChild(button);
+    });
+}
+
+// タイトルページから開始
+loadPage('title');
+</script>
+
+</body>
+</html>

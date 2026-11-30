@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ダンジョンクエスト　多段階分岐フローチャート</title>
+<style>
+  :root {
+    --bg-color: #0f172a;
+    --panel-bg: #162032;
+    --card-bg: #1e293b;
+    --card-border: #475569;
+    --text-color: #f8fafc;
+    --text-muted: #94a3b8;
+    --line-color: #64748b;
+
+    --c-start: #0284c7;
+    --c-normal: #475569;
+    --c-over: #dc2626;
+    --c-clear: #0d9488;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 30px 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    margin: 0 0 8px 0;
+    letter-spacing: 0.05em;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    background: var(--card-bg);
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    max-width: 750px;
+    margin: 0 auto 40px auto;
+    font-size: 0.85rem;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .chapter-wrapper {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto 50px auto;
+    background: var(--panel-bg);
+    border: 1px solid #293548;
+    border-radius: 12px;
+    padding: 25px;
+    overflow-x: auto;
+  }
+
+  .chapter-title {
+    font-size: 1.25rem;
+    font-weight: bold;
+    border-left: 4px solid #38bdf8;
+    padding-left: 12px;
+    margin: 0 0 30px 0;
+    color: #f1f5f9;
+  }
+
+  /* ツリー構造 (CSS Tree) */
+  .tree {
+    display: flex;
+    justify-content: center;
+    min-width: max-content;
+    padding: 10px 20px 20px 20px;
+  }
+
+  .tree ul {
+    padding-top: 24px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding-left: 0;
+  }
+
+  .tree li {
+    list-style-type: none;
+    position: relative;
+    padding: 24px 8px 0 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .tree li::before, .tree li::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 50%;
+    border-top: 2px solid var(--line-color);
+    width: 50%;
+    height: 24px;
+  }
+  .tree li::after {
+    right: auto;
+    left: 50%;
+    border-left: 2px solid var(--line-color);
+  }
+
+  .tree li:only-child::after, .tree li:only-child::before {
+    display: none;
+  }
+  .tree li:only-child {
+    padding-top: 0;
+  }
+
+  .tree li:first-child::before, .tree li:last-child::after {
+    border: 0 none;
+  }
+  .tree li:last-child::before {
+    border-right: 2px solid var(--line-color);
+    border-radius: 0 6px 0 0;
+  }
+  .tree li:first-child::after {
+    border-radius: 6px 0 0 0;
+  }
+
+  .tree ul ul::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-left: 2px solid var(--line-color);
+    width: 0;
+    height: 24px;
+    transform: translateX(-1px);
+  }
+
+  .tree > ul { padding-top: 0; }
+  .tree > ul > li { padding-top: 0; }
+
+  .edge-label {
+    background: #0f172a;
+    border: 1px solid #475569;
+    color: #cbd5e1;
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    white-space: nowrap;
+    z-index: 2;
+  }
+
+  .node {
+    width: 160px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 6px;
+    padding: 8px 8px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.35);
+    position: relative;
+    z-index: 2;
+  }
+
+  .node-tag {
+    font-size: 0.6rem;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .node-title {
+    font-size: 0.8rem;
+    font-weight: bold;
+    line-height: 1.3;
+    color: #fff;
+  }
+
+  .node-sub {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.2;
+  }
+
+  .node.start { border-color: var(--c-start); background: #0c2744; }
+  .node.start .node-tag { color: #38bdf8; }
+  .node.normal { border-color: #64748b; }
+  .node.normal .node-tag { color: #94a3b8; }
+  .node.gameover { border-color: var(--c-over); background: #3b1215; }
+  .node.gameover .node-tag { color: #fca5a5; }
+  .node.clear { border-color: var(--c-clear); background: #063733; }
+  .node.clear .node-tag { color: #5eead4; }
+  .node.loop { border-style: dashed; border-color: #94a3b8; background: #1a2436; }
+  .node.loop .node-tag { color: #cbd5e1; }
+  .node.finale { border-color: #f59e0b; background: #421c04; width: 200px; }
+  .node.finale .node-tag { color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ダンジョンクエスト　多段階分岐フローチャート</h1>
+  <p class="subtitle">左右のルートがさらに細かく枝分かれする完全ツリー構造</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="dot" style="background:var(--c-start);"></span><span>開始/拠点</span></div>
+  <div class="legend-item"><span class="dot" style="background:#64748b;"></span><span>シーン分岐</span></div>
+  <div class="legend-item"><span class="dot" style="background:var(--c-over);"></span><span>ゲームオーバー</span></div>
+  <div class="legend-item"><span class="dot" style="background:var(--c-clear);"></span><span>章クリア</span></div>
+</div>
+
+<!-- ==================== 第1章 ==================== -->
+<div class="chapter-wrapper">
+  <h2 class="chapter-title">第1章：古城の探索と奇跡の薬草</h2>
+  <div class="tree">
+    <ul>
+      <li>
+        <div class="node start">
+          <span class="node-tag">START</span>
+          <div class="node-title">古城の前</div>
+        </div>
+        <ul>
+          <!-- 左ツリー：正面突破ルート -->
+          <li>
+            <span class="edge-label">正面突破</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">かつての広間</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">正面の階段を登る</span>
+                <div class="node normal">
+                  <span class="node-tag">シーン</span>
+                  <div class="node-title">骸骨兵士の待ち伏せ</div>
+                </div>
+                <ul>
+                  <li>
+                    <span class="edge-label">剣で応戦</span>
+                    <div class="node gameover">
+                      <span class="node-tag">GAME OVER</span>
+                      <div class="node-title">骸骨の猛攻</div>
+                      <div class="node-sub">↺ 再挑戦</div>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="edge-label">駆け下りる</span>
+                    <div class="node loop">
+                      <span class="node-tag">戻る</span>
+                      <div class="node-title">広間へ戻る</div>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <span class="edge-label">脇の通路へ進む</span>
+                <div class="node normal">
+                  <span class="node-tag">シーン</span>
+                  <div class="node-title">古びた調理場</div>
+                </div>
+                <ul>
+                  <li>
+                    <span class="edge-label">鍋を覗く</span>
+                    <div class="node gameover">
+                      <span class="node-tag">GAME OVER</span>
+                      <div class="node-title">猛毒のガス</div>
+                      <div class="node-sub">↺ 再挑戦</div>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="edge-label">扉を開ける</span>
+                    <div class="node normal">
+                      <span class="node-tag">合流</span>
+                      <div class="node-title">長い廊下</div>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+
+          <!-- 右ツリー：探索・地下ルート -->
+          <li>
+            <span class="edge-label">別の入り口を探す</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">崩れた壁の隙間</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">正面へ戻る</span>
+                <div class="node loop">
+                  <span class="node-tag">戻る</span>
+                  <div class="node-title">広間へ戻る</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">地下に飛び込む</span>
+                <div class="node normal">
+                  <span class="node-tag">シーン</span>
+                  <div class="node-title">キノコの地下室</div>
+                </div>
+                <ul>
+                  <li>
+                    <span class="edge-label">宝箱を開ける</span>
+                    <div class="node gameover">
+                      <span class="node-tag">GAME OVER</span>
+                      <div class="node-title">落とし穴の杭</div>
+                      <div class="node-sub">↺ 再挑戦</div>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="edge-label">出口を目指す</span>
+                    <div class="node normal">
+                      <span class="node-tag">シーン</span>
+                      <div class="node-title">城の長い廊下</div>
+                    </div>
+                    <ul>
+                      <li>
+                        <span class="edge-label">物陰に隠れる</span>
+                        <div class="node normal">
+                          <span class="node-tag">シーン</span>
+                          <div class="node-title">一つ目の巨人</div>
+                        </div>
+                        <ul>
+                          <li>
+                            <span class="edge-label">引き返す</span>
+                            <div class="node gameover">
+                              <span class="node-tag">GAME OVER</span>
+                              <div class="node-title">コウモリ転落</div>
+                            </div>
+                          </li>
+                          <li>
+                            <span class="edge-label">後を追う</span>
+                            <div class="node normal">
+                              <span class="node-tag">シーン</span>
+                              <div class="node-title">展望の間</div>
+                            </div>
+                            <ul>
+                              <li>
+                                <span class="edge-label">飛びつく</span>
+                                <div class="node gameover">
+                                  <span class="node-tag">GAME OVER</span>
+                                  <div class="node-title">魔法障壁電撃</div>
+                                </div>
+                              </li>
+                              <li>
+                                <span class="edge-label">観察する</span>
+                                <div class="node clear">
+                                  <span class="node-tag">CLEAR</span>
+                                  <div class="node-title">薬草入手・大団円</div>
+                                </div>
+                              </li>
+                            </ul>
+                          </li>
+                        </ul>
+                      </li>
+                      <li>
+                        <span class="edge-label">武器を構える</span>
+                        <div class="node normal">
+                          <span class="node-tag">シーン</span>
+                          <div class="node-title">騎士の亡霊</div>
+                        </div>
+                        <ul>
+                          <li>
+                            <span class="edge-label">反撃する</span>
+                            <div class="node gameover">
+                              <span class="node-tag">GAME OVER</span>
+                              <div class="node-title">冷たい刃</div>
+                            </div>
+                          </li>
+                          <li>
+                            <span class="edge-label">駆け抜ける</span>
+                            <div class="node normal">
+                              <span class="node-tag">シーン</span>
+                              <div class="node-title">宝物庫と逃走</div>
+                            </div>
+                          </li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== 第2章 ==================== -->
+<div class="chapter-wrapper">
+  <h2 class="chapter-title">第2章：氷の遺跡とワイバーン襲来</h2>
+  <div class="tree">
+    <ul>
+      <li>
+        <div class="node start">
+          <span class="node-tag">CHECKPOINT</span>
+          <div class="node-title">北の山脈の黒煙</div>
+        </div>
+        <ul>
+          <li>
+            <span class="edge-label">調査のため北へ</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">氷漬けの古代遺跡</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">正面から入る</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">魔導師の波動</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">裏口を探す</span>
+                <div class="node normal">
+                  <span class="node-tag">シーン</span>
+                  <div class="node-title">裏口からの潜入</div>
+                </div>
+                <ul>
+                  <li>
+                    <span class="edge-label">書物を盗む</span>
+                    <div class="node gameover">
+                      <span class="node-tag">GAME OVER</span>
+                      <div class="node-title">禁断の呪文</div>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="edge-label">背後から奇襲</span>
+                    <div class="node clear">
+                      <span class="node-tag">CLEAR</span>
+                      <div class="node-title">魔導師撃退・2章クリア</div>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <span class="edge-label">城の守りを固める</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">ワイバーン迎撃</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">飛び道具で戦う</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">空からの猛火</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">バリスタで迎撃</span>
+                <div class="node clear">
+                  <span class="node-tag">CLEAR</span>
+                  <div class="node-title">バリスタ撃退・2章クリア</div>
+                </div>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== 第3章 ==================== -->
+<div class="chapter-wrapper">
+  <h2 class="chapter-title">第3章：地下迷宮と封印の修復</h2>
+  <div class="tree">
+    <ul>
+      <li>
+        <div class="node start">
+          <span class="node-tag">CHECKPOINT</span>
+          <div class="node-title">地下からの振動</div>
+        </div>
+        <ul>
+          <li>
+            <span class="edge-label">地下の調査に向かう</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">古代壁画の地下迷宮</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">崩落を起こす</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">退路の喪失</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">奥へ進む</span>
+                <div class="node clear">
+                  <span class="node-tag">CLEAR</span>
+                  <div class="node-title">ゴーレム核破壊</div>
+                </div>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <span class="edge-label">魔術師に相談する</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">伝説の泉と守護竜</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">忍び足で近づく</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">守護竜の炎</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">眠り薬を使う</span>
+                <div class="node clear">
+                  <span class="node-tag">CLEAR</span>
+                  <div class="node-title">封印強化・3章クリア</div>
+                </div>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== 第4章 ==================== -->
+<div class="chapter-wrapper">
+  <h2 class="chapter-title">第4章：海賊船の襲来と沿岸防衛戦</h2>
+  <div class="tree">
+    <ul>
+      <li>
+        <div class="node start">
+          <span class="node-tag">CHECKPOINT</span>
+          <div class="node-title">海賊船襲来</div>
+        </div>
+        <ul>
+          <li>
+            <span class="edge-label">海岸で迎撃する</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">海岸での単独迎撃</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">果敢に斬り込む</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">多勢に無勢</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">高台から弓で牽制</span>
+                <div class="node clear">
+                  <span class="node-tag">CLEAR</span>
+                  <div class="node-title">狙撃成功・4章クリア</div>
+                </div>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <span class="edge-label">魔術師に嵐を頼む</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">親玉の激怒</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">玉座の間で待つ</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">親玉の大剣</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">城門で食い止める</span>
+                <div class="node clear">
+                  <span class="node-tag">CLEAR</span>
+                  <div class="node-title">城門撃退・4章クリア</div>
+                </div>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== 第5章 ==================== -->
+<div class="chapter-wrapper">
+  <h2 class="chapter-title">第5章（最終章）：天空の城と魔王決戦</h2>
+  <div class="tree">
+    <ul>
+      <li>
+        <div class="node start">
+          <span class="node-tag">CHECKPOINT</span>
+          <div class="node-title">天空の城の復活</div>
+        </div>
+        <ul>
+          <li>
+            <span class="edge-label">魔導砲で狙う</span>
+            <div class="node gameover">
+              <span class="node-tag">GAME OVER</span>
+              <div class="node-title">結界反射ビーム</div>
+            </div>
+          </li>
+          <li>
+            <span class="edge-label">秘宝の翼で飛ぶ</span>
+            <div class="node normal">
+              <span class="node-tag">シーン</span>
+              <div class="node-title">黄金の翼で突入</div>
+            </div>
+            <ul>
+              <li>
+                <span class="edge-label">城壁に強行着陸</span>
+                <div class="node gameover">
+                  <span class="node-tag">GAME OVER</span>
+                  <div class="node-title">装備破損包囲</div>
+                </div>
+              </li>
+              <li>
+                <span class="edge-label">空中戦を制す</span>
+                <div class="node normal">
+                  <span class="node-tag">決戦前夜</span>
+                  <div class="node-title">玉座の間の魔王対峙</div>
+                </div>
+                <ul>
+                  <li>
+                    <span class="edge-label">対話をする</span>
+                    <div class="node gameover">
+                      <span class="node-tag">GAME OVER</span>
+                      <div class="node-title">暗黒魔法の飲み込み</div>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="edge-label">聖なる剣で決戦</span>
+                    <div class="node finale">
+                      <span class="node-tag">GRAND FINALE</span>
+                      <div class="node-title">★☆★ 完全踏破エンディング ★☆★</div>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>
